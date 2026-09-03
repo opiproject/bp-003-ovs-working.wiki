@@ -232,15 +232,6 @@ or a per-distro quirk.
   a vhost-user socket rather than `/dev/vhost-vdpa-N` — so the literal checklist wording is
   not met. It also requires switchdev mode, which on this box lives on the Arm.
 
-## 11. Lessons
-
-1. Read the gating function before theorising. `mlx5_vnet_supported()` answered in one read
-   what several days of indirect inference did not.
-2. An absent feature on a PF is not an absent feature. Check the right *kind* of function.
-3. `modinfo` on the actual `.ko` beats reasoning about build systems — the module said
-   "dummy" in plain text.
-4. Distinguish "no supported path enables this" from "this is unsupported". Only the first
-   was demonstrated.
 
 ## References
 
