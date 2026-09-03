@@ -1,7 +1,8 @@
-# Kernel vDPA on BlueField-3 under DOCA-Host: why `vdpa mgmtdev show` is empty
 
 **Host:** dh5 (Ubuntu 24.04, kernel 6.8.0-86-generic)
+
 **Card:** BlueField-3 integrated ConnectX-7 (`15b3:a2dc`), DPU mode, FW 32.40.1000
+
 **Stack:** DOCA-Host 3.4.0, `mlnx-ofed-kernel-dkms` 26.04.OFED.26.04.0.8.6.1-1
 
 ---
