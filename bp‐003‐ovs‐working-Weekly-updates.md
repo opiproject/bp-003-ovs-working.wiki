@@ -9,5 +9,4 @@ The tasks and work done, additions are lodged in a week-wise format to track the
   - [Week 1](Week-1)
   - [Week 2](Week-2)
   - [Week 3](Week-3)
-- [Investigating presence of stub mxx5_vdpa module by default DKMS build
-](Investigating presence of stub mxx5_vdpa module by default DKMS build)
+- [Investigating presence of stub mxx5_vdpa module by default DKMS build](Investigating presence of stub mxx5_vdpa module by default DKMS build)
