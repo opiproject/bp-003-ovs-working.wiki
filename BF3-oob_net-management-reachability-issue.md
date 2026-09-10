@@ -23,52 +23,65 @@ Two clients broadcast DHCP Discovers forever, get no Offers:
 ## Topology
 
 ```mermaid
-flowchart LR
-    subgraph LAB["Mgmt network — 172.22.0.0/16"]
-        DHCP["DHCP server"] --- TOR["ToR switch"]
+flowchart TB
+    subgraph MGMT[" Management network — 172.22.0.0/16 "]
+        direction TB
+        DHCP1["DHCP #1<br/>serves 172.22.x"]
+        TOR["ToR switch"]
+        DHCP1 --- TOR
     end
 
-    subgraph A100G["A100G — data plane"]
+    subgraph AS[" A100G switch — data plane "]
+        direction TB
+        DHCP2["DHCP #2<br/>172.16.3.1<br/>a0:88:c2:c6:0e:5f"]
         E9["Et9/1"]
         E10["Et10/1"]
-        E301["Et30/1<br/><i>unconnected</i>"]
+        E301["Et30/1 — unconnected"]
     end
 
-    subgraph DH5["Host dh5 — 172.22.222.14"]
+    subgraph HOST[" Host dh5 — 172.22.222.14 "]
+        direction TB
         ENO["eno12399np0"]
         RSHIM["rshim / tmfifo"]
-        subgraph BF3["BlueField-3"]
-            P0["p0"]
-            P1["p1"]
-            OOB["oob_net0"]
-            BMC["BMC"]
-            ARM["Arm — 192.168.100.2"]
-        end
     end
 
-    ENO4["dh4 eno12409np1"] -->|"Et30 ✓"| TOR
-    ENO -->|"Et15 ✓"| TOR
-    P0 -->|"✓"| E9
-    P1 -->|"✓"| E10
+    subgraph CARD[" BlueField-3 "]
+        direction TB
+        ARM["Arm side<br/>192.168.100.2"]
+        SF0["enp3s0f0s0<br/>172.16.3.92"]
+        SF1["enp3s0f1s0<br/>172.16.3.187"]
+        P0["p0"]
+        P1["p1"]
+        OOB["oob_net0"]
+        BMC["BMC"]
+    end
+
+    DH4["dh4<br/>eno12409np1"]
+    UNK["Unknown device<br/>links, forwards nothing"]
+
+    DH4 -->|Et30| TOR
+    ENO -->|Et15| TOR
     ENO --- RSHIM
     RSHIM <--> ARM
 
-    OOB -.->|"link up, autoneg OK"| UNK
+    SF0 --- P0
+    SF1 --- P1
+    P0 -->|lease 83ms| E9
+    P1 --> E10
+    DHCP2 -.-|serves| E9
+
+    OOB -.->|link up| UNK
     BMC -.-> UNK
-    UNK["❓ Unknown device<br/>links, forwards nothing"]
     UNK -.-x TOR
-    UNK -.-x A100G
+    UNK -.-x AS
 
     classDef ok fill:#0b3d20,stroke:#2ea043,color:#e6ffed
     classDef bad fill:#4a1010,stroke:#f85149,color:#ffdcd7
     classDef unk fill:#3d3000,stroke:#d29922,color:#fff8c5
-    class ENO,ENO4,P0,P1,E9,E10,RSHIM,ARM,TOR,DHCP ok
+    class ENO,DH4,P0,P1,SF0,SF1,E9,E10,RSHIM,ARM,TOR,DHCP1,DHCP2 ok
     class OOB,BMC bad
     class UNK,E301 unk
 ```
-
-Green = confirmed working from both ends. Dotted red = the fault.
-
 ---
 
 ## Evidence
