@@ -110,7 +110,7 @@ Most likely a patch-panel run into an unused port, an unmanaged switch or media
 converter, or a port on a third device nobody has inspected. This also explains why
 A100G Et30/1 reads as unconnected while the BF3 reports a healthy link.
 
-### ⚠️ Superseded — do not repeat
+### Initial(Dropped) Results
 
 Earlier ask to the network team was *"put port 30 in the same VLAN as dh5's host OOB."*
 Wrong on both counts:
