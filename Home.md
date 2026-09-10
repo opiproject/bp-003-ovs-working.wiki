@@ -16,7 +16,7 @@ Work is logged week-wise to track progress.
 
 ## Deep dives
 
-- [Investigating stub mlx5_vdpa](Investigating-presence-of-stub-mxx5_vdpa-module-by-default-DKMS-build)
+- [Investigating stub mlx5_vdpa](Investigating-stub-mlx5_vdpa)
 
 ## Hardware
 
