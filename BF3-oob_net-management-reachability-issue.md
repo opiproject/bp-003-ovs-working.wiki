@@ -1,76 +1,171 @@
-<html><head></head><body><h1>BF3 out-of-band management — no DHCP, no L2 reachability</h1>
-<p><strong>Status:</strong> open · needs a physical cable trace at the rack
-<strong>Component:</strong> BF3 <code>oob_net0</code> + BF3 BMC, on host <code>dh5</code>
-<strong>Impact on deliverables:</strong> none — BF3 is reachable over rshim/tmfifo through <code>dh5</code></p>
-<blockquote>
-<p><strong>In one line:</strong> the BF3's management cable has a live link, but neither switch has ever
-heard from it — so it is plugged into something that is neither the ToR nor the A100G.</p>
-</blockquote>
-<hr>
-<h2>Symptom</h2>
-<p>Two clients broadcast DHCP Discovers forever, get no Offers:</p>
+# BF3 out-of-band management — no DHCP, no L2 reachability
 
-Client | MAC | secs reached
--- | -- | --
-BF3 Arm OOB | 9c:63:c0:e4:b7:f4 | 93
-BF3 BMC | 9c:63:c0:e4:b7:f5 | 33,467 (~9.3 h)
+**Status:** open · needs a physical cable trace at the rack
+**Component:** BF3 `oob_net0` + BF3 BMC, on host `dh5`
+**Impact on deliverables:** none — BF3 is reachable over rshim/tmfifo through `dh5`
 
+> **In one line:** the BF3's management cable has a live link, but neither switch has ever
+> heard from it — so it is plugged into something that is neither the ToR nor the A100G.
 
-<hr>
-<h2>Theory</h2>
-<p><strong>The cable terminates on neither switch.</strong> Three facts force it:</p>
-<ol>
-<li><strong>Autoneg completes</strong> → a live, powered PHY is on the far end.</li>
-<li><strong>Zero inbound frames in 300 s</strong> → that far end forwards nothing toward us.</li>
-<li><strong>MAC never learned on either switch</strong>, despite hours of Discovers + 121 broadcasts.</li>
-</ol>
-<p>MAC learning happens on frame receipt, <em>before</em> VLAN or ACL policy. A switch cannot
-receive a frame and not learn its source. So the frames never arrive.</p>
-<p>Most likely a patch-panel run into an unused port, an unmanaged switch or media
+---
+
+## Symptom
+
+Two clients broadcast DHCP Discovers forever, get no Offers:
+
+| Client | MAC | `secs` reached |
+|---|---|---|
+| BF3 Arm OOB | `9c:63:c0:e4:b7:f4` | 93 |
+| BF3 BMC | `9c:63:c0:e4:b7:f5` | 33,467 (~9.3 h) |
+
+---
+
+## Topology
+
+```mermaid
+flowchart LR
+    subgraph LAB["Mgmt network — 172.22.0.0/16"]
+        DHCP["DHCP server"] --- TOR["ToR switch"]
+    end
+
+    subgraph A100G["A100G — data plane"]
+        E9["Et9/1"]
+        E10["Et10/1"]
+        E301["Et30/1<br/><i>unconnected</i>"]
+    end
+
+    subgraph DH5["Host dh5 — 172.22.222.14"]
+        ENO["eno12399np0"]
+        RSHIM["rshim / tmfifo"]
+        subgraph BF3["BlueField-3"]
+            P0["p0"]
+            P1["p1"]
+            OOB["oob_net0"]
+            BMC["BMC"]
+            ARM["Arm — 192.168.100.2"]
+        end
+    end
+
+    ENO4["dh4 eno12409np1"] -->|"Et30 ✓"| TOR
+    ENO -->|"Et15 ✓"| TOR
+    P0 -->|"✓"| E9
+    P1 -->|"✓"| E10
+    ENO --- RSHIM
+    RSHIM <--> ARM
+
+    OOB -.->|"link up, autoneg OK"| UNK
+    BMC -.-> UNK
+    UNK["❓ Unknown device<br/>links, forwards nothing"]
+    UNK -.-x TOR
+    UNK -.-x A100G
+
+    classDef ok fill:#0b3d20,stroke:#2ea043,color:#e6ffed
+    classDef bad fill:#4a1010,stroke:#f85149,color:#ffdcd7
+    classDef unk fill:#3d3000,stroke:#d29922,color:#fff8c5
+    class ENO,ENO4,P0,P1,E9,E10,RSHIM,ARM,TOR,DHCP ok
+    class OOB,BMC bad
+    class UNK,E301 unk
+```
+
+Green = confirmed working from both ends. Dotted red = the fault.
+
+---
+
+## Evidence
+
+**From the BF3 side**
+
+| Test | Result |
+|---|---|
+| `ethtool oob_net0` | Autoneg **completed**, 1000/Full, link partner advertises full 10/100/1000 |
+| `carrier_changes` | **1** — up once, never flapped |
+| 300 s `tcpdump` (excl. our MACs) | **0 frames** — no LLDP, BPDU, ARP, or broadcast |
+| `arping -b -w 120` | 121 sent, 0 replies |
+| `dh5` host OOB → `172.22.0.1` | **0% loss** — mgmt network + DHCP are healthy |
+
+**From the switch side** *(Anssi Söderena, FusionLayer, 2026-09-09)*
+
+| Finding | |
+|---|---|
+| Both BF3 OOB MACs | **absent from ToR and A100G MAC tables** |
+| `dh5 eno12399np0` | → ToR **Et15** ✓ |
+| ToR **Et30** | belongs to **dh4**, not dh5 |
+| BF3 `p0` / `p1` | → A100G **Et9/1** / **Et10/1** ✓ |
+| A100G **Et30/1** | no connection, no LLDP, no MACs |
+
+---
+
+## Theory
+
+**The cable terminates on neither switch.** Three facts force it:
+
+1. **Autoneg completes** → a live, powered PHY is on the far end.
+2. **Zero inbound frames in 300 s** → that far end forwards nothing toward us.
+3. **MAC never learned on either switch**, despite hours of Discovers + 121 broadcasts.
+
+MAC learning happens on frame receipt, *before* VLAN or ACL policy. A switch cannot
+receive a frame and not learn its source. So the frames never arrive.
+
+Most likely a patch-panel run into an unused port, an unmanaged switch or media
 converter, or a port on a third device nobody has inspected. This also explains why
-A100G Et30/1 reads as unconnected while the BF3 reports a healthy link.</p>
-<h3>⚠️ Superseded — do not repeat</h3>
-<p>Earlier ask to the network team was <em>"put port 30 in the same VLAN as dh5's host OOB."</em>
-Wrong on both counts:</p>
-<ul>
-<li><strong>Et30 is dh4's port</strong>, not dh5's.</li>
-<li><strong>A wrong-VLAN port still learns the MAC</strong> and still floods that VLAN's broadcasts back.
-We'd see noise, not silence. The zero-frame capture kills the VLAN theory.</li>
-</ul>
-<hr>
-<h2>Why software can't identify the far end</h2>
-<p>Neighbour discovery only works if the neighbour <em>voluntarily emits</em> a frame — LLDP, CDP,
+A100G Et30/1 reads as unconnected while the BF3 reports a healthy link.
+
+### ⚠️ Superseded — do not repeat
+
+Earlier ask to the network team was *"put port 30 in the same VLAN as dh5's host OOB."*
+Wrong on both counts:
+
+- **Et30 is dh4's port**, not dh5's.
+- **A wrong-VLAN port still learns the MAC** and still floods that VLAN's broadcasts back.
+  We'd see noise, not silence. The zero-frame capture kills the VLAN theory.
+
+---
+
+## Why software can't identify the far end
+
+Neighbour discovery only works if the neighbour *voluntarily emits* a frame — LLDP, CDP,
 BPDU, or any broadcast. There is no way to interrogate a wire. We caught none of these,
-so there is nothing to read. <strong>More captures from this side will not resolve it.</strong></p>
-<hr>
-<h2>Next action</h2>
-<p><code>ethtool -p</code> is unsupported here (embedded PHY, no identify LED). Make the port findable
-by traffic instead:</p>
-<pre><code class="language-bash">sudo arping -b -I oob_net0 -w 120 169.254.1.1   # ~12k frames over 2 min
-</code></pre>
-<p>Run in a <strong>stated window</strong> so someone can:</p>
-<ul>
-<li>watch for the jack that goes idle → steady activity → idle at the rack, and</li>
-<li>diff <code>show interface counters</code> on both switches</li>
-</ul>
-<p><strong>If no port on either switch shows a matching jump, that is independent proof</strong> the
-cable lands on neither — trace or tone-probe the run at the patch panel.</p>
-<hr>
-&lt;details&gt;
-&lt;summary&gt;&lt;b&gt;Tooling notes&lt;/b&gt;&lt;/summary&gt;
-<ul>
-<li><code>ethtool -p oob_net0</code> → <em>Operation not supported</em> (embedded mgmt PHY)</li>
-<li><code>ethtool -S oob_net0</code> exposes no carrier/link counters — use
-<code>/sys/class/net/oob_net0/carrier_changes</code></li>
-<li><code>arping -b -I &lt;if&gt; -w &lt;sec&gt; &lt;ip&gt;</code> works; <code>-c 0</code> is rejected as out of range</li>
-<li><code>ping -b -i 0.01</code> transmits but throws <code>sendmsg: No buffer space available</code> and may
-segfault — use <code>arping</code></li>
-</ul>
-&lt;/details&gt;
-&lt;details&gt;
-&lt;summary&gt;&lt;b&gt;Addressing note&lt;/b&gt;&lt;/summary&gt;
-<p>Management is a <strong>/16</strong>, gateway <code>172.22.0.1</code>. The DPU's <code>172.22.222.18/16</code> mask is
-<strong>correct</strong> — do not narrow to /24. A /16 on a dead interface makes the DPU spray ARP for
-the gateway out <code>p0</code>/<code>p1</code>/<code>pf0hpf</code>/<code>pf1hpf</code>; those FAILED entries are a side effect, not a
-second fault.</p>
-&lt;/details&gt;</body></html>
+so there is nothing to read. **More captures from this side will not resolve it.**
+
+---
+
+## Next action
+
+`ethtool -p` is unsupported here (embedded PHY, no identify LED). Make the port findable
+by traffic instead:
+
+```bash
+sudo arping -b -I oob_net0 -w 120 169.254.1.1   # ~12k frames over 2 min
+```
+
+Run in a **stated window** so someone can:
+
+- watch for the jack that goes idle → steady activity → idle at the rack, and
+- diff `show interface counters` on both switches
+
+**If no port on either switch shows a matching jump, that is independent proof** the
+cable lands on neither — trace or tone-probe the run at the patch panel.
+
+---
+
+<details>
+<summary><b>Tooling notes</b></summary>
+
+- `ethtool -p oob_net0` → *Operation not supported* (embedded mgmt PHY)
+- `ethtool -S oob_net0` exposes no carrier/link counters — use
+  `/sys/class/net/oob_net0/carrier_changes`
+- `arping -b -I <if> -w <sec> <ip>` works; `-c 0` is rejected as out of range
+- `ping -b -i 0.01` transmits but throws `sendmsg: No buffer space available` and may
+  segfault — use `arping`
+
+</details>
+
+<details>
+<summary><b>Addressing note</b></summary>
+
+Management is a **/16**, gateway `172.22.0.1`. The DPU's `172.22.222.18/16` mask is
+**correct** — do not narrow to /24. A /16 on a dead interface makes the DPU spray ARP for
+the gateway out `p0`/`p1`/`pf0hpf`/`pf1hpf`; those FAILED entries are a side effect, not a
+second fault.
+
+</details>
