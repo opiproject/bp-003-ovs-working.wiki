@@ -17,6 +17,7 @@ Work is logged week-wise to track progress.
 ## Deep dives
 
 - [Investigating stub mlx5_vdpa](Investigating-stub-mlx5_vdpa)
+- [vDPA issue with DOCA stack](Kernel-vDPA-on-BlueField-under-DOCA‐Host:-why-it-cannot-be-enabled)
 
 ## Hardware
 
