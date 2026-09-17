@@ -25,7 +25,6 @@ echo 1 &gt; /sys/class/net/enp13s0f0np0/device/sriov_numvfs
 
 ls /sys/bus/auxiliary/devices/        # mlx5_core.vnet.2 appears
 devlink dev param show | grep -A3 enable_vnet
-# enable_vnet type generic cmode driverinit value true
 </code></pre>
 <p><strong>All four gates pass on a VF</strong>, including the two firmware capability checks. The BF3
 firmware advertises virtio-net queue and vDPA-emulation support. Teardown is
