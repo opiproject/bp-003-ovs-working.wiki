@@ -1,78 +1,4 @@
-<p><strong>TL;DR</strong> — The BF3 hardware supports kernel vDPA. DOCA-Host ships a placeholder
-<code>mlx5_vdpa</code> module whose own description reads <em>"mlx5_vdpa dummy kernel module"</em>.
-No supported build option produces the real driver. Switching to BF2 does not help.
-NVIDIA's documented vDPA for BlueField is the DPDK application, not the kernel module.</p>
-<hr>
-<h2>1. Symptom</h2>
-<pre><code class="language-bash">lsmod | grep mlx5_vdpa      # loaded, 12288 bytes, refcount 0
-vdpa mgmtdev show           # empty
-ls /dev/vhost-vdpa*         # nothing
-</code></pre>
-<p>Module loads. Nothing downstream exists.</p>
-<hr>
-<h2>2. Machines</h2>
-
-  | dh5 | dh2
--- | -- | --
-Card | BlueField-3 (CX7, 15b3:a2dc) | BlueField-2
-Host | Ubuntu 24.04, kernel 6.8.0-139 | Ubuntu 22.04, kernel 5.15.0-191
-Host stack | DOCA-Host 3.5 (OFED 26.07) | DOCA-Host 2.7 (OFED 24.04)
-Arm | DOCA 3.5 | bf-bundle 2.7.0
-
-
-<p><strong>The Arm is running OVS-Kernel with TC offload, not OVS-DOCA.</strong></p>
-<p>But the vDPA machinery is compiled into the running binary:</p>
-<pre><code class="language-bash">strings $(which ovs-vswitchd) | grep -iE "vdpa"
-# dpdkvdpa
-# vdpa-accelerator-devargs
-# vdpa-socket-path
-# vdpa_mlx5
-# vdpa_mlx5_pmd_info
-</code></pre>
-<p>Testing it needs a <code>datapath_type=netdev</code> bridge, which <code>ovsbr1</code>/<code>ovsbr2</code> are not.</p>
-<hr>
-<h2>13. Conclusions</h2>
-<ol>
-<li><strong>Kernel vDPA cannot be enabled through supported means.</strong> Placeholder shipped on
-Ubuntu and RHEL, across DOCA 2.7, 3.4, 3.5, and the same gate in the last standalone
-MLNX_OFED.</li>
-<li><strong>The hardware is not the limitation</strong> — proven by <code>mlx5_core.vnet.2</code> with
-<code>enable_vnet=true</code>.</li>
-<li><strong>BF2 does not change this</strong> — verified on dh2 and in MLNX_OFED 24.10 source.</li>
-<li><strong>This is a DOCA packaging decision</strong>, deliberate and consistent with NVIDIA's
-documented architecture.</li>
-</ol>
-<blockquote>
-<p><strong>Not established:</strong> that NVIDIA states kernel vDPA is unsupported on BF3. No such
-statement was found — only its absence from documentation, plus the placeholder itself.</p>
-</blockquote>
-<hr>
-<h2>14. Open questions</h2>
-<ul>
-<li>Is the placeholder intentional policy or an artifact? Only NVIDIA can answer.</li>
-<li>Does <code>dpdkvdpa</code> work on an OVS-<strong>DOCA</strong> bridge, or only the OVS-DPDK datapath that is
-being retired?</li>
-<li>Should our Arm run OVS-DOCA rather than OVS-Kernel, given the blueprint?</li>
-<li>Would a newer kernel flip dh2's build? Plausible, untested, would not transfer to dh5.</li>
-</ul>
-<hr>
-<h2>15. Implications for the checklist</h2>
-<p>The literal wording — <code>/dev/vhost-vdpa</code> nodes and a guest over <code>vhost-vdpa</code> — cannot be
-met with supported packages.</p>
-<p>Every alternative delivers the same capability (stock virtio-net guest, hardware
-datapath, live-migration friendly) over a <strong>vhost-user socket</strong> instead.</p>
-<p><em>That is a substitution to be agreed, not assumed.</em></p>
-<hr>
-<h2>References</h2>
-<ul>
-<li><a href="https://networking-docs.nvidia.com/doca/archive/3-2-3/openvswitch-acceleration-ovs-in-doca">OpenvSwitch Acceleration — OVS in DOCA</a></li>
-<li><a href="https://networking-docs.nvidia.com/doca/archive/3-2-3/ovs-dpdk-hardware-acceleration">OVS-DPDK Hardware Acceleration</a></li>
-<li><a href="https://networking-docs.nvidia.com/doca/archive/3-2-3/ovs-doca-hardware-acceleration">OVS-DOCA Hardware Acceleration</a></li>
-<li><a href="https://networking-docs.nvidia.com/doca/archive/3-4-0/virtio-acceleration-through-hardware-vdpa">Virtio Acceleration through Hardware vDPA</a></li>
-<li><a href="https://networking-docs.nvidia.com/doca/archive/3-4-0/bluefield-scalable-functions">BlueField Scalable Functions</a></li>
-<li>NVIDIA forum — <em>Run VM with vDPA interface inside container cause host crash randomly</em> (BF2 kernel vDPA in use)</li>
-<li>NVIDIA forum — <code>mlx5_vdpa: disagrees about version of symbol mlx5_db_free</code> (inbox/OFED ABI mismatch)</li>
-</ul></body></html># Kernel vDPA on BlueField: why it cannot be enabled under DOCA-Host
+# Kernel vDPA on BlueField: why it cannot be enabled under DOCA-Host
 
 **TL;DR** — The BF3 hardware supports kernel vDPA. DOCA-Host ships a placeholder
 `mlx5_vdpa` module whose own description reads *"mlx5_vdpa dummy kernel module"*.
@@ -370,10 +296,10 @@ datapath, live-migration friendly) over a **vhost-user socket** instead.
 
 ## References
 
-- [[OpenvSwitch Acceleration — OVS in DOCA](https://networking-docs.nvidia.com/doca/archive/3-2-3/openvswitch-acceleration-ovs-in-doca)](https://networking-docs.nvidia.com/doca/archive/3-2-3/openvswitch-acceleration-ovs-in-doca)
-- [[OVS-DPDK Hardware Acceleration](https://networking-docs.nvidia.com/doca/archive/3-2-3/ovs-dpdk-hardware-acceleration)](https://networking-docs.nvidia.com/doca/archive/3-2-3/ovs-dpdk-hardware-acceleration)
-- [[OVS-DOCA Hardware Acceleration](https://networking-docs.nvidia.com/doca/archive/3-2-3/ovs-doca-hardware-acceleration)](https://networking-docs.nvidia.com/doca/archive/3-2-3/ovs-doca-hardware-acceleration)
-- [[Virtio Acceleration through Hardware vDPA](https://networking-docs.nvidia.com/doca/archive/3-4-0/virtio-acceleration-through-hardware-vdpa)](https://networking-docs.nvidia.com/doca/archive/3-4-0/virtio-acceleration-through-hardware-vdpa)
-- [[BlueField Scalable Functions](https://networking-docs.nvidia.com/doca/archive/3-4-0/bluefield-scalable-functions)](https://networking-docs.nvidia.com/doca/archive/3-4-0/bluefield-scalable-functions)
+- [OpenvSwitch Acceleration — OVS in DOCA](https://networking-docs.nvidia.com/doca/archive/3-2-3/openvswitch-acceleration-ovs-in-doca)
+- [OVS-DPDK Hardware Acceleration](https://networking-docs.nvidia.com/doca/archive/3-2-3/ovs-dpdk-hardware-acceleration)
+- [OVS-DOCA Hardware Acceleration](https://networking-docs.nvidia.com/doca/archive/3-2-3/ovs-doca-hardware-acceleration)
+- [Virtio Acceleration through Hardware vDPA](https://networking-docs.nvidia.com/doca/archive/3-4-0/virtio-acceleration-through-hardware-vdpa)
+- [BlueField Scalable Functions](https://networking-docs.nvidia.com/doca/archive/3-4-0/bluefield-scalable-functions)
 - NVIDIA forum — *Run VM with vDPA interface inside container cause host crash randomly* (BF2 kernel vDPA in use)
 - NVIDIA forum — `mlx5_vdpa: disagrees about version of symbol mlx5_db_free` (inbox/OFED ABI mismatch)
