@@ -13,6 +13,7 @@ Work is logged week-wise to track progress.
 - [Week 1](Week-1) — environment setup, DPU access path
 - [Week 2](Week-2) — OOB management fault (escalated), three-level offload benchmark
 - [Week 3](Week-3) — vDPA investigation, VF breakthrough, packaging blocker
+- [Week 4](Week-4) — DOCA 3.5, OVS-DOCA offload proven, first results merged
 
 ## Deep dives
 
