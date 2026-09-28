@@ -1,3 +1,5 @@
+#— DOCA 3.5, OVS‐DOCA offload proven, first results merged
+
 **Period:** 14–28 Sep 2026 · **Card:** BF3 on dh5, DPU mode
 
 ## Environment changes
