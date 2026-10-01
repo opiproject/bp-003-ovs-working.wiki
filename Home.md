@@ -19,6 +19,7 @@ Work is logged week-wise to track progress.
 
 - [Investigating stub mlx5_vdpa](Investigating-stub-mlx5_vdpa)
 - [Kernel vDPA on BlueField under DOCA Host](https://github.com/opiproject/bp-003-ovs-working/wiki/Kernel-vDPA-on-BlueField-under-DOCA%E2%80%90Host:-why-it-cannot-be-enabled)
+- [Proposal: virtio‐net emulation for the VM attach contract item 4](Proposal: virtio‐net emulation for the VM attach contract item 4)
 
 ## Hardware
 
