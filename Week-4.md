@@ -1,5 +1,7 @@
 # Week 4 — DOCA 3.5, OVS-DOCA offload proven, first results merged
 
+> **Correction (Nov 2026):** the "+13.5 % OVS-DOCA over TC" result below is wrong. It used iperf3 receiver totals, which were mis-timed in 4 of 9 runs. Sender-side totals give TC 28.09 ± 1.34 and OVS-DOCA 28.77 ± 1.25 Gbit/s, i.e. no meaningful difference. See [Week 9](Week-9).
+
 **Period:** 14–28 Sep 2026 · **Card:** BF3 on dh5, DPU mode
 
 ## Environment changes
