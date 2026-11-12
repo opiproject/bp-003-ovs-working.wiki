@@ -16,6 +16,10 @@
 | TC | 41.93 (28.91–45.94) | 4 |
 | OVS-DOCA | 46.53 (46.25–47.08) | 4 |
 
+**The attach is off the host:** host vhost CPU was 0.0 cores in every run (4-queue macvtap needs
+2.7–3.8 cores). The receiving guest's busiest core was only 62–68 % busy, so emulation is not limited
+by guest CPU; with ~2 million retransmits per run it is most likely loss-limited (inferred).
+
 Limits that go with these numbers:
 1. Both VFs hang off one static PF on port 0, so traffic stays inside one e-switch and never crosses the Arista — not like-for-like with the macvtap and VF results. A fair comparison needs the second BF3.
 2. The controller offers send-side TSO but **no receive-side TSO** (`GUEST_TSO4/6` absent), so the receiver handles every segment — the likely reason for the lower throughput (inferred).

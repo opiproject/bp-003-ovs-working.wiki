@@ -31,6 +31,8 @@ Work is logged week-wise to track progress.
 
 - [Investigating stub mlx5_vdpa](Investigating-stub-mlx5_vdpa)
 - [Kernel vDPA on BlueField under DOCA Host](https://github.com/opiproject/bp-003-ovs-working/wiki/Kernel-vDPA-on-BlueField-under-DOCA%E2%80%90Host:-why-it-cannot-be-enabled)
+- [Why vDPA matters for live migration, and where emulation falls short](Why-vDPA-for-live-migration)
+- [Proposal: kernel vDPA on BlueField-3 as the live-migration attach path](Proposal-kernel-vDPA-for-live-migration)
 - [Proposal: virtio‐net emulation for the VM attach contract item 4](https://github.com/opiproject/bp-003-ovs-working/wiki/Proposal:-virtio%E2%80%90net-emulation-for-the-VM-attach-(contract-item-4))
 
 ## Hardware

@@ -60,6 +60,13 @@ These numbers come with four limits that must be stated with them:
 4. Only 4 runs per offloaded mode completed (one tc run is an outlier at 28.9 Gbit/s); the step-4
    suite was not run on emulation because of the incident below.
 
+**Host CPU per attach path (tc mode, medians).** With 4-queue macvtap the host spends 2.7–3.8 cores on
+vhost threads for ~51 Gbit/s. Through mlx5 VFs and through emulation the host spends **0.0 cores on
+vhost**: the attach is fully off the host. The remaining host CPU (~6.5–8.3 cores in both cases) is the
+guests' own vCPU time, which the host accounts as busy. In emulation the receiving guest's busiest core
+was only 62–68 % busy (it was 92–97 % through VFs), so emulation is not limited by guest CPU; with ~2
+million retransmits per run it is most likely limited by packet loss [inferred].
+
 ## Step-4 tests over mlx5 VFs (9 Nov, 3 rounds per mode, medians)
 
 At a fixed 10 Gbit/s load the Arm uses 0.13 cores in tc, 1.15 in doca and 0.64 in sw, and the
